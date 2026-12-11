@@ -1,0 +1,98 @@
+EQUIPO: SW3 (switch de servidores y PCs, debajo de SMC1)
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+En este switch estan conectados los servidores y las PCs de las VLAN 2 a 6.
+
+1) Configuracion basica y VLAN
+
+enable
+configure terminal
+hostname SW3
+banner motd # SW3 - Proyecto Final #
+vlan 2
+name Servidores
+vlan 3
+name Empleados
+vlan 4
+name Finanzas
+vlan 5
+name TI
+vlan 6
+name WIFI
+vlan 7
+name Nativa
+exit
+
+2) EtherChannel hacia SMC1
+
+interface range g0/1-2
+channel-protocol lacp
+channel-group 2 mode active
+exit
+interface port-channel 2
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 2-7
+exit
+
+Es el otro extremo del EtherChannel que hice en SMC1 (grupo 2, LACP).
+
+3) Puertos de acceso por VLAN
+
+interface range fa0/1-3
+switchport mode access
+switchport access vlan 2
+interface range fa0/4-8
+switchport mode access
+switchport access vlan 3
+interface range fa0/9-11
+switchport mode access
+switchport access vlan 4
+interface range fa0/12-13
+switchport mode access
+switchport access vlan 5
+interface range fa0/14-18
+switchport mode access
+switchport access vlan 6
+end
+write memory
+
+4) Seguridad
+
+configure terminal
+service password-encryption
+enable secret Cisco123
+line console 0
+password Cisco123
+login
+exit
+ip dhcp snooping
+no ip dhcp snooping information option
+ip dhcp snooping vlan 2-6
+ip arp inspection vlan 3-6
+interface port-channel 2
+ip dhcp snooping trust
+ip arp inspection trust
+switchport nonegotiate
+interface range fa0/1-18
+switchport port-security
+switchport port-security maximum 2
+switchport port-security violation shutdown
+switchport port-security mac-address sticky
+spanning-tree portfast
+spanning-tree bpduguard enable
+interface range fa0/19-24
+switchport mode access
+switchport access vlan 7
+shutdown
+end
+write memory
+
+No active ARP inspection en la VLAN 2 porque los servidores tienen IP fija
+(ARP inspection depende de la tabla de DHCP snooping).
+
+Verificacion:
+show etherchannel summary   (Po2 debe estar en SU, tambien en SMC1)
+show vlan brief
+show port-security

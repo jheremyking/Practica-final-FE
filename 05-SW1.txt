@@ -1,0 +1,103 @@
+EQUIPO: SW1 (switch de acceso, lado de R1)
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+1) Configuracion basica y VLAN
+
+enable
+configure terminal
+hostname SW1
+banner motd # SW1 - Proyecto Final #
+vlan 300
+name Docentes
+vlan 500
+name Academicos
+vlan 999
+name Admin
+exit
+
+2) EtherChannel hacia SW2
+
+interface range fa0/23-24
+channel-protocol lacp
+channel-group 1 mode active
+exit
+interface port-channel 1
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 300,500,999
+exit
+
+Uni dos puertos con LACP para formar un solo enlace troncal con SW2. Solo dejo pasar
+las VLAN 300, 500 y 999, con la 999 como nativa.
+
+3) Troncal hacia R1
+
+interface g0/1
+description hacia R1
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 300,500,999
+exit
+
+4) Puertos de acceso
+
+interface range fa0/9, fa0/17
+switchport mode access
+switchport access vlan 500
+interface range fa0/6, fa0/20
+switchport mode access
+switchport access vlan 300
+end
+write memory
+
+Los puertos fa0/9 y fa0/17 son de la VLAN 500 (Academicos) y fa0/6 y fa0/20 de la
+VLAN 300 (Docentes).
+
+5) Seguridad
+
+configure terminal
+service password-encryption
+enable secret Cisco123
+line console 0
+password Cisco123
+login
+exit
+ip dhcp snooping
+no ip dhcp snooping information option
+ip dhcp snooping vlan 300,500
+ip arp inspection vlan 300,500
+interface g0/1
+ip dhcp snooping trust
+ip arp inspection trust
+switchport nonegotiate
+interface port-channel 1
+ip dhcp snooping trust
+ip arp inspection trust
+switchport nonegotiate
+interface range fa0/9, fa0/17, fa0/6, fa0/20
+switchport port-security
+switchport port-security maximum 2
+switchport port-security violation shutdown
+switchport port-security mac-address sticky
+spanning-tree portfast
+spanning-tree bpduguard enable
+interface range fa0/1-5, fa0/7-8, fa0/10-16, fa0/18-19, fa0/21-22
+switchport mode access
+switchport access vlan 999
+shutdown
+end
+write memory
+
+- DHCP snooping y ARP inspection: el puerto hacia R1 y el port-channel son
+  confiables (trust), los demas no.
+- Port-security en los puertos de PC: maximo 2 MAC, aprendidas de forma sticky y
+  si hay violacion el puerto se apaga.
+- Portfast y BPDU guard en los puertos de acceso.
+- Los puertos sin uso los puse en la VLAN 999 y apagados.
+
+Verificacion:
+show interfaces trunk
+show etherchannel summary
+show port-security
+show ip dhcp snooping

@@ -1,0 +1,102 @@
+EQUIPO: SW2 (switch de acceso, lado de R2, puente raiz)
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+Antes de configurar use "show cdp neighbors" para confirmar que el puerto hacia R2
+es el g0/1.
+
+1) Configuracion basica y VLAN
+
+enable
+configure terminal
+hostname SW2
+banner motd # SW2 - Proyecto Final #
+vlan 300
+name Docentes
+vlan 500
+name Academicos
+vlan 999
+name Admin
+exit
+
+2) EtherChannel hacia SW1
+
+interface range fa0/23-24
+channel-protocol lacp
+channel-group 1 mode active
+exit
+interface port-channel 1
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 300,500,999
+exit
+
+3) Troncal hacia R2
+
+interface g0/1
+description hacia R2
+switchport mode trunk
+switchport trunk native vlan 999
+switchport trunk allowed vlan 300,500,999
+exit
+
+4) Puertos de acceso y puente raiz
+
+interface range fa0/9, fa0/17
+switchport mode access
+switchport access vlan 500
+interface range fa0/6, fa0/20
+switchport mode access
+switchport access vlan 300
+exit
+spanning-tree vlan 300,500,999 priority 4096
+end
+write memory
+
+Con prioridad 4096 hago que SW2 sea el puente raiz de spanning-tree para esas VLAN,
+asi queda del mismo lado que R2, que es el router activo.
+
+5) Seguridad
+
+configure terminal
+service password-encryption
+enable secret Cisco123
+line console 0
+password Cisco123
+login
+exit
+ip dhcp snooping
+no ip dhcp snooping information option
+ip dhcp snooping vlan 300,500
+ip arp inspection vlan 300,500
+interface g0/1
+ip dhcp snooping trust
+ip arp inspection trust
+switchport nonegotiate
+interface port-channel 1
+ip dhcp snooping trust
+ip arp inspection trust
+switchport nonegotiate
+spanning-tree guard root
+interface range fa0/9, fa0/17, fa0/6, fa0/20
+switchport port-security
+switchport port-security maximum 2
+switchport port-security violation shutdown
+switchport port-security mac-address sticky
+spanning-tree portfast
+spanning-tree bpduguard enable
+interface range fa0/1-5, fa0/7-8, fa0/10-16, fa0/18-19, fa0/21-22
+switchport mode access
+switchport access vlan 999
+shutdown
+end
+write memory
+
+Es la misma seguridad que en SW1, con la diferencia de que aqui agregue
+"spanning-tree guard root" en el port-channel, para que ningun otro switch pueda
+quitarle el rol de raiz.
+
+Verificacion:
+show spanning-tree vlan 300   (debe decir "This bridge is the root")
+show standby brief            (en R1 y R2)
+show etherchannel summary

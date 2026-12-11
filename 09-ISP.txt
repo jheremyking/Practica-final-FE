@@ -1,0 +1,37 @@
+EQUIPO: ISP (router del proveedor de internet)
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+1) Configuracion
+
+enable
+configure terminal
+hostname ISP
+banner motd # ISP #
+interface g0/0/0
+ip address 209.165.200.226 255.255.255.248
+no shutdown
+exit
+ip route 5.3.0.0 255.255.0.0 209.165.200.225
+end
+write memory
+
+Le puse la IP del enlace con R3 (209.165.200.226/29) y una ruta hacia mi red
+completa 5.3.0.0/16 apuntando a R3 (209.165.200.225). Sin esa ruta de regreso el
+ISP no sabria contestar los paquetes y no habria ping a 8.8.8.8.
+
+2) Seguridad
+
+configure terminal
+service password-encryption
+enable secret Cisco123
+line console 0
+password Cisco123
+login
+exit
+end
+write memory
+
+Verificacion:
+show ip route
+ping 209.165.200.225

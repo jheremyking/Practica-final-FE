@@ -1,0 +1,114 @@
+EQUIPO: R3-DHCP (router central y servidor DHCP)
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+R3 conecta SMC1, R1, R2 y el ISP. Ademas reparte las direcciones IP por DHCP.
+
+1) Configuracion basica
+
+enable
+configure terminal
+hostname R3-DHCP
+banner motd # R3-DHCP - Proyecto Final #
+
+2) Direcciones excluidas del DHCP
+
+ip dhcp excluded-address 5.3.64.1 5.3.64.3
+ip dhcp excluded-address 5.3.75.33 5.3.75.35
+ip dhcp excluded-address 5.3.74.1
+ip dhcp excluded-address 5.3.75.1
+ip dhcp excluded-address 5.3.75.65
+ip dhcp excluded-address 5.3.72.1 5.3.72.20
+
+Excluyo las IP que ya usan los gateways, las IP de HSRP y un rango en la red WiFi
+(.1 al .20, para dejar la .10 al WLC) para que el DHCP no se las entregue a otro.
+
+3) Pools de DHCP
+
+ip dhcp pool DOCENTES
+network 5.3.64.0 255.255.248.0
+default-router 5.3.64.1
+dns-server 8.8.8.8
+ip dhcp pool ACADEMICOS
+network 5.3.75.32 255.255.255.224
+default-router 5.3.75.33
+dns-server 8.8.8.8
+ip dhcp pool EMPLEADOS
+network 5.3.74.0 255.255.255.128
+default-router 5.3.74.1
+dns-server 8.8.8.8
+ip dhcp pool FINANZAS
+network 5.3.75.0 255.255.255.224
+default-router 5.3.75.1
+dns-server 8.8.8.8
+ip dhcp pool TI
+network 5.3.75.64 255.255.255.224
+default-router 5.3.75.65
+dns-server 8.8.8.8
+ip dhcp pool WIFI
+network 5.3.72.0 255.255.254.0
+default-router 5.3.72.1
+dns-server 8.8.8.8
+option 43 hex f104.0503.480a
+exit
+
+Un pool por cada VLAN. Cada uno entrega la red, el gateway (en Docentes y
+Academicos es la IP virtual de HSRP) y el DNS. En el pool de WiFi agregue la opcion
+43 para que los APs encuentren al WLC (5.3.72.10).
+
+4) Interfaces
+
+interface g0/0/0
+description hacia R1
+ip address 5.3.75.101 255.255.255.252
+no shutdown
+interface g0/1/0
+description hacia R2
+ip address 5.3.75.105 255.255.255.252
+no shutdown
+interface g0/2/0
+description hacia SMC1
+ip address 5.3.75.97 255.255.255.252
+no shutdown
+exit
+
+5) Rutas
+
+ip route 0.0.0.0 0.0.0.0 209.165.200.226
+ip route 5.3.74.128 255.255.255.128 5.3.75.98
+ip route 5.3.74.0 255.255.255.128 5.3.75.98
+ip route 5.3.75.0 255.255.255.224 5.3.75.98
+ip route 5.3.75.64 255.255.255.224 5.3.75.98
+ip route 5.3.72.0 255.255.254.0 5.3.75.98
+ip route 5.3.64.0 255.255.248.0 5.3.75.106
+ip route 5.3.64.0 255.255.248.0 5.3.75.102 5
+ip route 5.3.75.32 255.255.255.224 5.3.75.106
+ip route 5.3.75.32 255.255.255.224 5.3.75.102 5
+ip route 5.3.75.128 255.255.255.248 5.3.75.106
+ip route 5.3.75.128 255.255.255.248 5.3.75.102 5
+end
+write memory
+
+- La ruta por defecto sale hacia el ISP.
+- Las redes de las VLAN 2 a 6 se alcanzan por SMC1 (5.3.75.98).
+- Las redes de HSRP (VLAN 300, 500 y 999) las alcanzo primero por R2 (5.3.75.106).
+  Puse tambien una ruta por R1 con distancia administrativa 5 (ruta flotante) para
+  que se use solo si R2 deja de funcionar.
+
+6) Seguridad
+
+configure terminal
+service password-encryption
+enable secret Cisco123
+line console 0
+password Cisco123
+login
+exit
+end
+write memory
+
+Verificacion:
+ping 5.3.75.98
+ping 5.3.75.102
+show ip route
+show ip dhcp binding

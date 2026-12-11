@@ -1,0 +1,25 @@
+CONFIGURACION: SERVIDORES Y PCs
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+Esta parte se hace por la interfaz grafica de Packet Tracer (Desktop > IP Configuration),
+no por linea de comandos.
+
+1) Servidores con IP fija (Static)
+
+MAIL             5.3.74.130  255.255.255.128  gateway 5.3.74.129  DNS 5.3.74.131
+DNS-WEB-INTRANET 5.3.74.131  255.255.255.128  gateway 5.3.74.129  DNS 5.3.74.131
+FTP              5.3.74.132  255.255.255.128  gateway 5.3.74.129  DNS 5.3.74.131
+
+Los tres estan en la VLAN 2 y su gateway es la SVI de SMC1 (5.3.74.129).
+
+2) PCs por DHCP
+
+Las PCs (Academico, Docente, Empleados, Finanzas, Admin_TI) las puse en
+Desktop > IP Configuration > DHCP. R3 les entrega la IP segun su VLAN.
+Si una PC no toma IP, en Command Prompt uso: ipconfig /renew
+
+3) Pruebas
+
+ipconfig
+ping 8.8.8.8

@@ -1,0 +1,30 @@
+EQUIPO: SW-WLC (switch del WLC y los APs)
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+Este switch solo lleva configuracion basica porque conecta el WLC y los APs en la
+VLAN 6 (WiFi) a traves del puerto g1/0/24 de SMC1.
+
+1) Configuracion basica
+
+enable
+configure terminal
+hostname SW-WLC
+banner motd # SW-WLC - Proyecto Final #
+end
+write memory
+
+2) Seguridad
+
+configure terminal
+service password-encryption
+enable secret Cisco123
+line console 0
+password Cisco123
+login
+exit
+end
+write memory
+
+No puse port-security aqui porque por este puerto pasan varias MAC (WLC y APs)
+y el puerto se podria apagar.

@@ -1,0 +1,76 @@
+EQUIPO: R2 (HSRP activo, prioridad 110)
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+R2 es el router activo de HSRP para las VLAN 300, 500 y 999.
+Es igual a R1, pero usa otras interfaces (hacia SW2 usa g0/1 y hacia R3 usa g0/1/0)
+y tiene prioridad 110.
+
+1) Configuracion basica y subinterfaces
+
+enable
+configure terminal
+hostname R2
+banner motd # R2 - Proyecto Final #
+interface g0/1
+no shutdown
+interface g0/1.300
+encapsulation dot1Q 300
+ip address 5.3.64.3 255.255.248.0
+ip helper-address 5.3.75.105
+standby version 2
+standby 300 ip 5.3.64.1
+standby 300 priority 110
+standby 300 preempt
+interface g0/1.500
+encapsulation dot1Q 500
+ip address 5.3.75.35 255.255.255.224
+ip helper-address 5.3.75.105
+standby version 2
+standby 500 ip 5.3.75.33
+standby 500 priority 110
+standby 500 preempt
+interface g0/1.999
+encapsulation dot1Q 999 native
+ip address 5.3.75.131 255.255.255.248
+standby version 2
+standby 999 ip 5.3.75.129
+standby 999 priority 110
+standby 999 preempt
+exit
+
+Las IP virtuales son las mismas que en R1 (5.3.64.1, 5.3.75.33 y 5.3.75.129), solo
+cambia la IP real de cada subinterfaz y la prioridad. Como R2 tiene 110 y R1 100,
+R2 es el que queda Active en los tres grupos. El helper-address apunta al enlace
+con R3 para el DHCP.
+
+2) Enlace hacia R3 y ruta por defecto
+
+interface g0/1/0
+description hacia R3
+ip address 5.3.75.106 255.255.255.252
+no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 5.3.75.105
+end
+write memory
+
+3) Seguridad
+
+configure terminal
+service password-encryption
+enable secret Cisco123
+line console 0
+password Cisco123
+login
+exit
+end
+write memory
+
+Verificacion:
+ping 5.3.75.105
+show standby brief
+(R2 debe salir como Active en 300, 500 y 999)
+
+Prueba de HSRP: apague la interfaz de R2 hacia SW2 y comprobe que R1 paso a Active
+y que las PCs siguen teniendo ping.

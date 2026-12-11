@@ -1,0 +1,48 @@
+CONFIGURACION: WLC Y REDES WIFI
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+Esta parte no se hace por linea de comandos, se hace por la interfaz grafica y la web
+del WLC.
+
+1) IP de administracion del WLC
+
+En el WLC, pestana Config > Management:
+IP: 5.3.72.10
+Mascara: 255.255.254.0
+Gateway: 5.3.72.1
+Usuario: Admin
+Contrasena: Cisco123
+
+2) Entrar a la web del WLC
+
+Desde una PC abri Desktop > Web Browser y entre a https://5.3.72.10 con el usuario
+Admin y la clave Cisco123.
+
+3) Crear las 3 WLAN
+
+Cree tres WLAN (perfil y SSID): Corporativos, Biblioteca y Campus.
+En la seguridad de cada una puse Layer 2 = WPA2 con PSK y la clave Cisco123, y las
+habilite.
+
+4) Asignar las WLAN a cada AP
+
+AP-BIBLIOTECA -> Corporativos y Biblioteca
+AP-LOBBY      -> Campus y Corporativos
+
+5) Verificar
+
+Comprobe que los dos APs aparecen registrados en el WLC. Los APs reciben IP por DHCP
+del pool WIFI de R3 y encuentran el WLC con la opcion 43. Si mi version de Packet
+Tracer no acepta la opcion 43, la quito del pool y le pongo la IP del WLC (5.3.72.10)
+directamente en cada AP.
+
+6) Laptops inalambricas
+
+Apague cada laptop, cambie el modulo por el inalambrico (WPC300N), la encendi y en
+Config > Wireless0 puse el SSID, WPA2-PSK, la clave Cisco123 y la IP por DHCP:
+Laptop Biblioteca -> SSID Biblioteca
+Laptop Corporativo -> SSID Corporativos
+Laptop Campus -> SSID Campus
+
+Prueba: en cada laptop ipconfig (debe dar IP 5.3.72.x) y ping 8.8.8.8.

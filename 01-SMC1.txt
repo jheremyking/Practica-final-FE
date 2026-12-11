@@ -1,0 +1,153 @@
+EQUIPO: SMC1 (switch multicapa 3650)
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+Este switch es el que enruta entre las VLAN 2 a 6 y se conecta a R3.
+
+1) Configuracion basica y acceso remoto por SSH
+
+enable
+configure terminal
+hostname SMC1
+banner motd # Jheremy Belen Feliciano - 2026-0503 #
+enable secret Cisco123
+ip domain-name itla.local
+username Admin secret Cisco123
+username 20260503 secret Cisco123
+crypto key generate rsa modulus 1024
+ip ssh version 2
+line vty 0 15
+transport input ssh
+login local
+exit
+
+Le puse nombre al equipo, un banner con mis datos y la clave de enable.
+Cree dos usuarios locales y genere las llaves RSA para poder entrar por SSH
+version 2. En las lineas vty deje solo SSH y que se autentique con los usuarios
+locales (se bloquea telnet).
+
+2) Creacion de las VLAN
+
+vlan 2
+name Servidores
+vlan 3
+name Empleados
+vlan 4
+name Finanzas
+vlan 5
+name TI
+vlan 6
+name WIFI
+vlan 7
+name Nativa
+exit
+
+La VLAN 7 es la nativa y no tiene equipos conectados.
+Nota: la tabla del proyecto no daba numero para la VLAN de WiFi, por eso use la 6.
+
+3) Enrutamiento y SVIs
+
+ip routing
+interface vlan 2
+ip address 5.3.74.129 255.255.255.128
+interface vlan 3
+ip address 5.3.74.1 255.255.255.128
+ip helper-address 5.3.75.97
+interface vlan 4
+ip address 5.3.75.1 255.255.255.224
+ip helper-address 5.3.75.97
+interface vlan 5
+ip address 5.3.75.65 255.255.255.224
+ip helper-address 5.3.75.97
+interface vlan 6
+ip address 5.3.72.1 255.255.254.0
+ip helper-address 5.3.75.97
+exit
+
+"ip routing" activa el enrutamiento en el switch. Cada SVI es el gateway de su
+VLAN. El ip helper-address apunta a R3 (5.3.75.97), que es el servidor DHCP, para
+que los broadcast DHCP de las VLAN lleguen hasta alla. La VLAN 2 no lo lleva
+porque los servidores tienen IP fija.
+
+4) Enlace hacia R3
+
+interface g1/1/1
+description hacia R3
+no switchport
+ip address 5.3.75.98 255.255.255.252
+no shutdown
+exit
+
+Converti el puerto en puerto enrutado (no switchport) y le di la IP del enlace
+punto a punto con R3.
+
+5) EtherChannel hacia SW3
+
+interface range g1/0/22-23
+channel-protocol lacp
+channel-group 2 mode active
+exit
+interface port-channel 2
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport trunk native vlan 7
+switchport trunk allowed vlan 2-7
+exit
+
+Agrupe dos puertos con LACP para tener mas ancho de banda y redundancia, y
+configure el port-channel como troncal con VLAN nativa 7.
+
+6) Puerto hacia el switch del WLC y los APs
+
+interface g1/0/24
+description hacia switch WLC y APs
+switchport mode access
+switchport access vlan 6
+exit
+
+7) Ruta por defecto
+
+ip route 0.0.0.0 0.0.0.0 5.3.75.97
+end
+write memory
+
+Todo lo que no conoce SMC1 sale por R3.
+
+8) Seguridad (la aplique al final, cuando ya habia conectividad)
+
+configure terminal
+service password-encryption
+login block-for 120 attempts 3 within 60
+ip dhcp snooping
+no ip dhcp snooping information option
+ip dhcp snooping vlan 2-6
+ip arp inspection vlan 3-6
+interface port-channel 2
+ip dhcp snooping trust
+ip arp inspection trust
+switchport nonegotiate
+interface g1/0/24
+ip dhcp snooping trust
+ip arp inspection trust
+spanning-tree bpduguard enable
+interface range g1/0/1-21
+switchport mode access
+switchport access vlan 7
+shutdown
+end
+write memory
+
+- service password-encryption cifra las claves en el running-config.
+- login block-for bloquea los intentos de login 120 segundos si hay 3 fallos en 60.
+- DHCP snooping y ARP inspection protegen contra servidores DHCP falsos y ARP
+  spoofing; los puertos troncales y el del WLC los puse como confiables (trust).
+- Los puertos que no uso los mande a la VLAN 7 y los apague (shutdown).
+- No active port-security en troncales ni en el puerto del WLC porque ahi pasan
+  muchas MAC y el puerto se apagaria.
+
+Comandos de verificacion:
+show vlan brief
+show ip interface brief
+show ip ssh
+show etherchannel summary
+show ip route

@@ -1,0 +1,72 @@
+EQUIPO: R1 (HSRP en espera / standby)
+Estudiante: Jheremy Belen Feliciano - 2026-0503
+Proyecto Final - Fundamentos de Enrutamiento
+
+R1 es el router de respaldo para las VLAN 300, 500 y 999. Trabaja con R2 usando HSRP.
+
+1) Configuracion basica y subinterfaces (router on a stick)
+
+enable
+configure terminal
+hostname R1
+banner motd # R1 - Proyecto Final #
+interface g0/0
+no shutdown
+interface g0/0.300
+encapsulation dot1Q 300
+ip address 5.3.64.2 255.255.248.0
+ip helper-address 5.3.75.101
+standby version 2
+standby 300 ip 5.3.64.1
+standby 300 priority 100
+standby 300 preempt
+interface g0/0.500
+encapsulation dot1Q 500
+ip address 5.3.75.34 255.255.255.224
+ip helper-address 5.3.75.101
+standby version 2
+standby 500 ip 5.3.75.33
+standby 500 priority 100
+standby 500 preempt
+interface g0/0.999
+encapsulation dot1Q 999 native
+ip address 5.3.75.130 255.255.255.248
+standby version 2
+standby 999 ip 5.3.75.129
+standby 999 priority 100
+standby 999 preempt
+exit
+
+Cree una subinterfaz por VLAN en la interfaz que va hacia SW1. Cada una lleva la
+encapsulacion dot1Q de su VLAN y la IP real de R1. La VLAN 999 es la nativa.
+Con "standby" configuro HSRP: la IP virtual es la que usan las PCs como gateway.
+La prioridad de R1 es 100 (menor que la de R2, que es 110), por eso R1 queda en
+standby. El preempt hace que el router con mayor prioridad recupere el rol de
+activo cuando vuelve. El helper-address envia las peticiones DHCP a R3.
+
+2) Enlace hacia R3 y ruta por defecto
+
+interface g0/0/0
+description hacia R3
+ip address 5.3.75.102 255.255.255.252
+no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 5.3.75.101
+end
+write memory
+
+3) Seguridad
+
+configure terminal
+service password-encryption
+enable secret Cisco123
+line console 0
+password Cisco123
+login
+exit
+end
+write memory
+
+Verificacion:
+ping 5.3.75.101
+show standby brief
